@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trivia Heist v2 — ESL Classroom Game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: #e8e8f0;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .screen { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+
+  #setup-screen { align-items: center; justify-content: center; padding: 20px; }
+  .setup-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 36px;
+    max-width: 620px;
+    width: 100%;
+  }
+  h1 {
+    font-size: 2.5rem;
+    text-align: center;
+    background: linear-gradient(135deg, #ffd54f, #ff9800);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .subtitle { text-align: center; color: #9e9eb0; margin-bottom: 28px; font-size: 1rem; }
+  .field { margin-bottom: 22px; }
+  .field > label { display: block; font-weight: 600; margin-bottom: 10px; font-size: 1.05rem; color: #ffd54f; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row button {
+    flex: 1; padding: 14px; font-size: 1.2rem; font-weight: 700;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.05); color: #e8e8f0;
+    border-radius: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-row button.active { border-color: #ffd54f; background: rgba(255,213,79,0.15); color: #ffd54f; }
+  .btn-row button:hover { background: rgba(255,255,255,0.12); }
+  #team-name-inputs { display: flex; flex-direction: column; gap: 8px; }
+  #team-name-inputs input, #qpt, #timer-duration, #free-translations {
+    padding: 12px 16px; font-size: 1rem;
+    border: 2px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05); color: #e8e8f0;
+    border-radius: 10px; width: 100%;
+  }
+  #team-name-inputs input:focus, #qpt:focus, #timer-duration:focus, #free-translations:focus {
+    outline: none; border-color: #ffd54f;
+  }
+  .big-btn {
+    width: 100%; padding: 18px; font-size: 1.3rem; font-weight: 800;
+    border: none; border-radius: 14px;
+    background: linear-gradient(135deg, #ffd54f, #ff9800);
+    color: #1a1a2e; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 8px; letter-spacing: 0.5px;
+  }
+  .big-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255,152,0,0.4); }
+  .big-btn:active { transform: translateY(0); }
+  .rules { margin-top: 22px; color: #9e9eb0; font-size: 0.95rem; }
+  .rules summary { cursor: pointer; font-weight: 600; color: #ffd54f; padding: 8px 0; }
+  .rules ul { margin-top: 8px; padding-left: 22px; line-height: 1.7; }
+  .rules li { margin-bottom: 4px; }
+
+  #game-screen { padding: 14px; gap: 14px; }
+  .scoreboard { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; position: relative; }
+  #restart-btn {
+    position: absolute; top: 0; right: 0;
+    background: rgba(255,255,255,0.08); border: none; color: #9e9eb0;
+    font-size: 1.1rem; width: 38px; height: 38px; border-radius: 50%;
+    cursor: pointer;
+  }
+  #restart-btn:hover { background: rgba(255,255,255,0.18); }
+  .team-card {
+    background: rgba(255,255,255,0.06);
+    border: 3px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 12px 22px;
+    text-align: center;
+    min-width: 130px;
+    transition: all 0.25s;
+    position: relative;
+  }
+  .team-card.active {
+    transform: translateY(-4px);
+    box-shadow: 0 0 25px rgba(255,213,79,0.4);
+    border-color: #ffd54f !important;
+  }
+  .team-card.active::after {
+    content: '▲';
+    position: absolute;
+    top: -18px; left: 50%;
+    transform: translateX(-50%);
+    color: #ffd54f; font-size: 0.9rem;
+  }
+  .team-name {
+    font-size: 1rem; font-weight: 700; margin-bottom: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;
+  }
+  .team-score { font-size: 2.2rem; font-weight: 800; color: #ffd54f; line-height: 1; }
+  .team-badges {
+    display: flex; gap: 4px; justify-content: center;
+    margin-top: 4px; min-height: 18px; flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 0.8rem; padding: 1px 7px; border-radius: 8px;
+    background: rgba(255,255,255,0.12);
+  }
+
+  .question-card {
+    flex: 1;
+    background: #ffffff;
+    color: #1a1a2e;
+    border-radius: 20px;
+    padding: 80px 40px 70px;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    text-align: center;
+    min-height: 40vh;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  .q-header {
+    position: absolute; top: 20px; left: 30px; right: 30px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    flex-wrap: wrap;
+  }
+  .q-header-left { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .category {
+    background: #1a1a2e; color: #ffd54f;
+    padding: 6px 16px; border-radius: 20px;
+    font-size: 0.95rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .difficulty-badge {
+    font-size: 1.05rem;
+    color: #ff9800;
+    letter-spacing: 3px;
+    padding: 4px 10px;
+    background: rgba(0,0,0,0.06);
+    border-radius: 8px;
+    transition: all 0.3s;
+  }
+  .difficulty-badge.pulse {
+    background: rgba(255,213,79,0.4);
+    transform: scale(1.15);
+    box-shadow: 0 0 20px rgba(255,213,79,0.6);
+  }
+  .turn-info { font-size: 0.95rem; color: #666; font-weight: 600; }
+
+  /* --- Translation feature styles --- */
+  .q-text { font-size: 2.4rem; font-weight: 700; line-height: 1.3; max-width: 92%; margin: 10px 0; }
+  .word {
+    display: inline-block;
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 0 2px;
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .word:hover { background: rgba(255,213,79,0.3); }
+  .word.idiom { border-bottom: 2px dashed rgba(255,152,0,0.6); }
+  .word.translated {
+    background: #e3f2fd;
+    color: #1565c0;
+    font-weight: 800;
+  }
+  .word.tapped { animation: wordTap 0.2s ease-out; }
+  @keyframes wordTap { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  .word.free-tap { background: rgba(76,175,80,0.25); }
+  .word.cost-tap { background: rgba(255,152,0,0.3); }
+  .word.no-translation { background: rgba(229,57,53,0.2); }
+  .translation-indicator {
+    font-size: 1.1rem; font-weight: 600; color: #666;
+    margin-top: 4px;
+    min-height: 1.4em;
+  }
+  .translation-indicator .free-count { color: #2e7d32; }
+  .translation-indicator .paid-count { color: #e65100; }
+  .translation-indicator .cost-warning { color: #d32f2f; }
+  .answer-area { margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .show-answer-btn {
+    background: none; border: 1px solid #ccc; color: #999;
+    padding: 5px 14px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
+  }
+  .show-answer-btn:hover { background: #f5f5f5; }
+  .answer-display { font-size: 1rem; color: #888; font-style: italic; display: none; }
+
+  .timer-container {
+    position: absolute; bottom: 20px; left: 30px; right: 30px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .timer-bar-track {
+    flex: 1; height: 10px; background: #e0e0e0; border-radius: 5px; overflow: hidden;
+  }
+  .timer-bar {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #4caf50, #8bc34a);
+    transition: width 0.1s linear, background 0.3s;
+    border-radius: 5px;
+  }
+  .timer-bar.warning { background: linear-gradient(90deg, #ff9800, #ffb74d); }
+  .timer-bar.danger { background: linear-gradient(90deg, #e53935, #ef5350); }
+  .timer-label { font-size: 1.1rem; font-weight: 700; color: #666; min-width: 70px; text-align: right; }
+  .timer-label.time-up { color: #e53935; }
+
+  .controls { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .answer-btn {
+    padding: 22px 52px; font-size: 1.4rem; font-weight: 800;
+    border: none; border-radius: 16px; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s; letter-spacing: 0.5px;
+  }
+  .answer-btn.correct { background: linear-gradient(135deg, #4caf50, #388e3c); color: white; }
+  .answer-btn.wrong { background: linear-gradient(135deg, #e53935, #c62828); color: white; }
+  .answer-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+  .answer-btn:active { transform: translateY(0); }
+  .skip-btn {
+    padding: 22px 24px; font-size: 1rem; font-weight: 600;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.05); color: #9e9eb0;
+    border-radius: 16px; cursor: pointer;
+  }
+  .skip-btn:hover { background: rgba(255,255,255,0.12); }
+
+  .steal-prompt {
+    width: 100%; text-align: center; font-size: 1.3rem;
+    font-weight: 700; color: #ffd54f; margin-bottom: 10px;
+  }
+  #steal-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; width: 100%; }
+  .steal-team-btn {
+    padding: 18px 30px; font-size: 1.15rem; font-weight: 700;
+    color: white; border: none; border-radius: 14px;
+    cursor: pointer; transition: transform 0.15s;
+  }
+  .steal-team-btn:hover { transform: translateY(-3px); }
+
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.82);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+  .modal {
+    background: #1a1a2e;
+    border: 2px solid rgba(255,213,79,0.3);
+    border-radius: 24px; padding: 32px 28px;
+    max-width: 640px; width: 100%;
+    text-align: center;
+    animation: modalPop 0.3s ease-out;
+    max-height: 92vh; overflow-y: auto;
+  }
+  @keyframes modalPop {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .reward-title {
+    font-size: 2rem; font-weight: 800; color: #ffd54f;
+    margin-bottom: 6px; letter-spacing: 2px;
+  }
+  .reward-subtitle { font-size: 1.2rem; color: #9e9eb0; margin-bottom: 22px; }
+
+  .reward-cards {
+    display: flex; gap: 16px; justify-content: center;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  .reward-card-pick {
+    width: 150px; height: 190px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #2c3e50, #1a252f);
+    border: 3px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    user-select: none;
+  }
+  .reward-card-pick::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 2px dashed rgba(255,213,79,0.3);
+    border-radius: 10px;
+    pointer-events: none;
+  }
+  .reward-card-pick:hover:not(.revealed):not(.faded) {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 30px rgba(255,213,79,0.4);
+    border-color: #ffd54f;
+  }
+  .reward-card-pick .card-back {
+    font-size: 4.5rem;
+    font-weight: 900;
+    color: rgba(255,255,255,0.35);
+    z-index: 1;
+  }
+  .reward-card-pick.revealed {
+    cursor: default;
+    transform: scale(1.08);
+    animation: cardReveal 0.5s ease-out;
+    border-color: white;
+  }
+  @keyframes cardReveal {
+    0% { transform: scale(0.7) rotate(-8deg); }
+    60% { transform: scale(1.15) rotate(3deg); }
+    100% { transform: scale(1.08) rotate(0); }
+  }
+  .reward-card-pick.faded {
+    opacity: 0.15;
+    transform: scale(0.85);
+  }
+  .reward-card-pick .reward-icon-big { font-size: 3.5rem; line-height: 1; margin-bottom: 8px; }
+  .reward-card-pick .reward-value {
+    font-size: 1.7rem; font-weight: 900; color: white;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  .reward-card-pick .reward-name {
+    font-size: 0.85rem; font-weight: 700; color: rgba(255,255,255,0.9);
+    margin-top: 4px; text-transform: uppercase; letter-spacing: 1px;
+  }
+
+  .reward-message {
+    font-size: 1.15rem; color: #e8e8f0;
+    margin: 12px 0 20px; min-height: 1.5em;
+    font-weight: 600; line-height: 1.5;
+  }
+
+  /* --- Shield decision prompt --- */
+  .shield-prompt {
+    margin: 4px 0 18px;
+    padding: 18px 16px;
+    background: rgba(33,150,243,0.12);
+    border: 2px solid rgba(33,150,243,0.55);
+    border-radius: 16px;
+    animation: modalPop 0.25s ease-out;
+  }
+  .shield-prompt-text {
+    font-size: 1.05rem; color: #e8e8f0;
+    line-height: 1.6; margin-bottom: 14px;
+  }
+  .shield-hint { font-size: 0.9rem; color: #9e9eb0; }
+  .shield-prompt-buttons {
+    display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+  }
+  .shield-use-btn, .shield-skip-btn {
+    padding: 14px 26px; font-size: 1.05rem; font-weight: 800;
+    border-radius: 12px; cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .shield-use-btn {
+    border: none; color: white;
+    background: linear-gradient(135deg, #2196f3, #1565c0);
+  }
+  .shield-use-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(33,150,243,0.45); }
+  .shield-skip-btn {
+    border: 2px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.08); color: #e8e8f0;
+  }
+  .shield-skip-btn:hover { transform: translateY(-3px); background: rgba(255,255,255,0.16); }
+
+  .final-scores { margin: 24px 0; display: flex; flex-direction: column; gap: 10px; }
+  .final-row {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px; background: rgba(255,255,255,0.06);
+    border-radius: 12px; font-size: 1.2rem;
+  }
+  .final-row.winner {
+    background: linear-gradient(135deg, rgba(255,213,79,0.25), rgba(255,152,0,0.25));
+    border: 2px solid #ffd54f;
+  }
+  .final-rank { font-size: 1.4rem; width: 44px; }
+  .final-name { flex: 1; text-align: left; font-weight: 600; }
+  .final-score { font-size: 1.6rem; font-weight: 800; color: #ffd54f; }
+
+  @media (max-width: 700px) {
+    .q-text { font-size: 1.6rem; }
+    .answer-btn { padding: 18px 28px; font-size: 1.15rem; }
+    .team-card { min-width: 100px; padding: 10px 14px; }
+    .team-score { font-size: 1.7rem; }
+    h1 { font-size: 2rem; }
+    .question-card { padding: 70px 20px 60px; }
+    .reward-card-pick { width: 96px; height: 140px; }
+    .reward-card-pick .card-back { font-size: 3rem; }
+    .reward-card-pick .reward-icon-big { font-size: 2.2rem; }
+    .reward-card-pick .reward-value { font-size: 1.1rem; }
+    .reward-card-pick .reward-name { font-size: 0.65rem; }
+    .reward-cards { gap: 8px; }
+    .modal { padding: 24px 16px; }
+    .shield-use-btn, .shield-skip-btn { padding: 12px 18px; font-size: 0.95rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= SETUP ================= -->
+<div id="setup-screen" class="screen">
+  <div class="setup-card">
+    <h1>🎲 Trivia Heist v2</h1>
+    <p class="subtitle">Pick a card · Difficulty adapts · No losing cards</p>
+
+    <div class="field">
+      <label>Number of Teams</label>
+      <div class="btn-row" id="team-count-row">
+        <button type="button" data-count="2">2</button>
+        <button type="button" data-count="3">3</button>
+        <button type="button" data-count="4" class="active">4</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Team Names</label>
+      <div id="team-name-inputs"></div>
+    </div>
+
+    <div class="field">
+      <label>Questions per Team</label>
+      <input type="number" id="qpt" value="6" min="1" max="30">
+    </div>
+
+    <div class="field">
+      <label>Timer (seconds per question — 0 to disable)</label>
+      <input type="number" id="timer-duration" value="45" min="0" max="300">
+    </div>
+
+    <div class="field">
+      <label>Free Translations per Question (0 = all cost time)</label>
+      <input type="number" id="free-translations" value="3" min="0" max="20">
+    </div>
+
+    <button id="start-btn" class="big-btn" type="button">Start Game</button>
+
+    <details class="rules">
+      <summary>How to play</summary>
+      <ul>
+        <li>Teams take turns answering trivia questions.</li>
+        <li>Correct → pick 1 of <strong>3 hidden reward cards</strong>.</li>
+        <li>Wrong → another team may <strong>steal</strong> the reward pick.</li>
+        <li>Rewards: big points, small points, steals, shields, and doubles — <strong>no card ever takes points away</strong> from the team who picks it.</li>
+        <li>If a steal hits a team holding a Shield, that team <strong>chooses</strong> whether to spend it — save it and you might block a bigger steal later!</li>
+        <li>Points only move when a team answers correctly (or steals). Luck varies, but skill always pays.</li>
+        <li>Difficulty scales up after <strong>3 correct in a row</strong>, down after <strong>3 wrong in a row</strong>.</li>
+        <li><strong>Tap any word</strong> to see its Chinese translation. Free translations are limited per question; after that, each translation costs <strong>10 seconds</strong>. Idioms count as one tap!</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<!-- ================= GAME ================= -->
+<div id="game-screen" class="screen" style="display:none">
+  <div class="scoreboard" id="scoreboard">
+    <button id="restart-btn" type="button" title="Restart game">↺</button>
+  </div>
+
+  <div class="question-card">
+    <div class="q-header">
+      <div class="q-header-left">
+        <span class="category" id="category"></span>
+        <span class="difficulty-badge" id="difficulty-badge"></span>
+      </div>
+      <span class="turn-info" id="turn-info"></span>
+    </div>
+    <div class="q-text" id="q-text"></div>
+    <div class="translation-indicator" id="translation-indicator"></div>
+    <div class="answer-area">
+      <button id="show-answer-btn" type="button" class="show-answer-btn">👁 Show Answer</button>
+      <div id="answer-display" class="answer-display"></div>
+    </div>
+    <div class="timer-container">
+      <div class="timer-bar-track"><div class="timer-bar" id="timer-bar"></div></div>
+      <div class="timer-label" id="timer-label"></div>
+    </div>
+  </div>
+
+  <div class="controls" id="question-controls">
+    <button class="answer-btn correct" id="correct-btn" type="button">✓ Correct</button>
+    <button class="answer-btn wrong" id="wrong-btn" type="button">✗ Wrong</button>
+    <button class="skip-btn" id="skip-btn" type="button">Skip</button>
+  </div>
+
+  <div class="controls" id="steal-controls" style="display:none">
+    <p class="steal-prompt">❌ Wrong answer! Who can steal?</p>
+    <div id="steal-buttons"></div>
+    <button class="skip-btn" id="no-steal-btn" type="button">No one steals</button>
+  </div>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div id="modal-overlay" class="overlay" style="display:none">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+/* ============================================================
+   QUESTION BANK — difficulty 1 (easiest) → 5 (hardest)
+   Basic IGCSE Cambridge Biology vocabulary & concepts
+   ============================================================ */
+var QUESTIONS_BY_DIFFICULTY = {
+  1: [
+    { cat: 'Biology', q: 'What is the basic unit of all living things?', a: 'The cell' },
+    { cat: 'Biology', q: 'What do we call an animal that eats only plants?', a: 'A herbivore' },
+    { cat: 'Plants', q: 'What gas do plants take in from the air?', a: 'Carbon dioxide' },
+    { cat: 'Plants', q: 'What is the green pigment in plants called?', a: 'Chlorophyll' },
+    { cat: 'Human Body', q: 'Which organ pumps blood around the body?', a: 'The heart' },
+    { cat: 'Classification', q: 'What do we call animals with a backbone?', a: 'Vertebrates' },
+    { cat: 'Plants', q: 'What is the process by which plants make food?', a: 'Photosynthesis' },
+    { cat: 'Plants', q: 'What do we call a young plant that grows from a seed?', a: 'A seedling' },
+    { cat: 'Plants', q: 'Which part of a plant absorbs water?', a: 'The roots' },
+    { cat: 'Ecology', q: 'What do we call the group of organisms of the same species living together?', a: 'A population' },
+    { cat: 'Ecology', q: 'What is the living space of an organism called?', a: 'A habitat' },
+    { cat: 'Human Body', q: 'Which blood vessels carry blood away from the heart?', a: 'Arteries' },
+    { cat: 'Human Body', q: 'What do we call the smallest blood vessels?', a: 'Capillaries' },
+    { cat: 'Human Body', q: 'What is the name of the liquid part of blood?', a: 'Plasma' },
+    { cat: 'Biology', q: 'What do we call an animal that eats both plants and animals?', a: 'An omnivore' },
+    { cat: 'Human Body', q: 'What is the process of taking food into the body called?', a: 'Ingestion' },
+    { cat: 'Human Body', q: 'What is the removal of waste products from the body called?', a: 'Excretion' },
+    { cat: 'Human Body', q: 'Which organ is used for breathing?', a: 'The lungs' },
+    { cat: 'Human Body', q: 'What do we call the tiny air sacs in the lungs?', a: 'Alveoli' },
+    { cat: 'Human Body', q: 'What is the name of the tube that carries food to the stomach?', a: 'The oesophagus' },
+    { cat: 'Plants', q: 'What is the name of the green structure on a plant stem?', a: 'A leaf' },
+    { cat: 'Cells', q: 'What is the movement of water across a membrane called?', a: 'Osmosis' },
+    { cat: 'Cells', q: 'What is the process by which particles spread out called?', a: 'Diffusion' },
+    { cat: 'Cells', q: 'What do we call the control centre of a cell?', a: 'The nucleus' },
+    { cat: 'Cells', q: 'What is the jelly-like substance inside a cell called?', a: 'Cytoplasm' },
+    { cat: 'Cells', q: 'What do we call the outer layer of a cell?', a: 'The cell membrane' },
+    { cat: 'Cells', q: 'What do we call an organism made of one cell?', a: 'Unicellular' },
+    { cat: 'Cells', q: 'What do we call an organism made of many cells?', a: 'Multicellular' },
+    { cat: 'Biology', q: 'What is the name of the substance that speeds up digestion?', a: 'An enzyme' },
+    { cat: 'Human Body', q: 'Which gas do humans need to breathe in?', a: 'Oxygen' }
+  ],
+  2: [
+    { cat: 'Plants', q: 'What is the process by which plants lose water vapour from leaves?', a: 'Transpiration' },
+    { cat: 'Plants', q: 'What are the tiny openings on a leaf called?', a: 'Stomata' },
+    { cat: 'Plants', q: 'What do we call the cells that control the opening of stomata?', a: 'Guard cells' },
+    { cat: 'Plants', q: 'Which part of the plant transports water?', a: 'Xylem' },
+    { cat: 'Plants', q: 'Which part of the plant transports food?', a: 'Phloem' },
+    { cat: 'Plants', q: 'What is the name of the process where a seed begins to grow?', a: 'Germination' },
+    { cat: 'Plants', q: 'What do we call the transfer of pollen from one flower to another?', a: 'Pollination' },
+    { cat: 'Plants', q: 'What is the fusion of male and female gametes called?', a: 'Fertilisation' },
+    { cat: 'Ecology', q: 'What do we call an organism that makes its own food?', a: 'A producer' },
+    { cat: 'Ecology', q: 'What do we call an organism that eats other organisms?', a: 'A consumer' },
+    { cat: 'Ecology', q: 'What do we call an organism that breaks down dead matter?', a: 'A decomposer' },
+    { cat: 'Ecology', q: 'What is a food chain?', a: 'A sequence showing what eats what' },
+    { cat: 'Ecology', q: 'What do we call the variety of living things in an area?', a: 'Biodiversity' },
+    { cat: 'Biology', q: 'What is the name of the process by which cells release energy from food?', a: 'Respiration' },
+    { cat: 'Biology', q: 'What gas is produced during anaerobic respiration in muscles?', a: 'Lactic acid' },
+    { cat: 'Biology', q: 'What do we call the type of respiration that uses oxygen?', a: 'Aerobic respiration' },
+    { cat: 'Biology', q: 'What do we call the type of respiration that does not use oxygen?', a: 'Anaerobic respiration' },
+    { cat: 'Human Body', q: 'What is the name of the organ where most absorption of nutrients happens?', a: 'The small intestine' },
+    { cat: 'Human Body', q: 'What are the finger-like projections in the small intestine called?', a: 'Villi' },
+    { cat: 'Biology', q: 'What is the name of the enzyme that breaks down starch?', a: 'Amylase' },
+    { cat: 'Biology', q: 'What is the name of the enzyme that breaks down proteins?', a: 'Protease' },
+    { cat: 'Biology', q: 'What is the name of the enzyme that breaks down fats?', a: 'Lipase' },
+    { cat: 'Human Body', q: 'What is the process of breaking down food into smaller pieces called?', a: 'Digestion' },
+    { cat: 'Human Body', q: 'What is the name of the process where food passes into the blood?', a: 'Absorption' },
+    { cat: 'Human Body', q: 'Which organ produces bile?', a: 'The liver' },
+    { cat: 'Human Body', q: 'Where is bile stored?', a: 'The gall bladder' },
+    { cat: 'Biology', q: 'What do we call the organism that causes disease?', a: 'A pathogen' },
+    { cat: 'Human Body', q: 'What do we call the body system that defends against disease?', a: 'The immune system' },
+    { cat: 'Ecology', q: 'What is the name of the process where plants use light energy to make glucose?', a: 'Photosynthesis' }
+  ],
+  3: [
+    { cat: 'Cells', q: 'What is the name of the cell structure where aerobic respiration takes place?', a: 'The mitochondria' },
+    { cat: 'Cells', q: 'What is the name of the cell structure that contains chlorophyll?', a: 'The chloroplast' },
+    { cat: 'Cells', q: 'What is the large fluid-filled space in a plant cell called?', a: 'The vacuole' },
+    { cat: 'Cells', q: 'What is the rigid outer layer of a plant cell called?', a: 'The cell wall' },
+    { cat: 'Cells', q: 'What is the name of the process where a cell divides into two identical cells?', a: 'Mitosis' },
+    { cat: 'Cells', q: 'What is the name of the process that produces gametes?', a: 'Meiosis' },
+    { cat: 'Biology', q: 'What is the male gamete in animals called?', a: 'Sperm' },
+    { cat: 'Biology', q: 'What is the female gamete in animals called?', a: 'The egg' },
+    { cat: 'Biology', q: 'What is the name of the cell formed after fertilisation?', a: 'A zygote' },
+    { cat: 'Biology', q: 'What do we call the early stage of development after fertilisation?', a: 'An embryo' },
+    { cat: 'Genetics', q: 'What is the name of the molecule that carries genetic information?', a: 'DNA' },
+    { cat: 'Genetics', q: 'What is a section of DNA that codes for a protein called?', a: 'A gene' },
+    { cat: 'Genetics', q: 'What is the name of the different forms of a gene?', a: 'Alleles' },
+    { cat: 'Genetics', q: 'What do we call an allele that is expressed even if only one copy is present?', a: 'Dominant' },
+    { cat: 'Genetics', q: 'What do we call an allele that is only expressed if two copies are present?', a: 'Recessive' },
+    { cat: 'Genetics', q: 'What is the genetic makeup of an organism called?', a: 'Genotype' },
+    { cat: 'Genetics', q: 'What is the physical appearance of an organism called?', a: 'Phenotype' },
+    { cat: 'Genetics', q: 'What do we call an organism with two identical alleles?', a: 'Homozygous' },
+    { cat: 'Genetics', q: 'What do we call an organism with two different alleles?', a: 'Heterozygous' },
+    { cat: 'Genetics', q: 'What is the name of the process that causes differences between individuals?', a: 'Variation' },
+    { cat: 'Genetics', q: 'What is a change in the DNA sequence called?', a: 'A mutation' },
+    { cat: 'Microbes', q: 'What do we call an organism that carries a disease without being affected?', a: 'A vector' },
+    { cat: 'Microbes', q: 'What do we call medicines that kill bacteria?', a: 'Antibiotics' },
+    { cat: 'Human Body', q: 'What is the name of the process where white blood cells engulf bacteria?', a: 'Phagocytosis' },
+    { cat: 'Human Body', q: 'What do we call the proteins produced by white blood cells to neutralise toxins?', a: 'Antibodies' },
+    { cat: 'Cells', q: 'What do we call a cell that has a nucleus?', a: 'Eukaryotic' },
+    { cat: 'Cells', q: 'What do we call a cell without a nucleus?', a: 'Prokaryotic' },
+    { cat: 'Ecology', q: 'What do we call the process where water moves from a dilute solution to a concentrated solution through a membrane?', a: 'Osmosis' }
+  ],
+  4: [
+    { cat: 'Biology', q: 'What is the name of the enzyme that breaks down hydrogen peroxide?', a: 'Catalase' },
+    { cat: 'Biology', q: 'What is the name of the model that describes enzyme action?', a: 'The lock and key model' },
+    { cat: 'Biology', q: 'What happens to an enzyme when it is heated too much?', a: 'It is denatured' },
+    { cat: 'Biology', q: 'What is the optimum temperature for human enzymes?', a: '37 degrees Celsius' },
+    { cat: 'Plants', q: 'What happens to a plant cell when it loses water?', a: 'Plasmolysis' },
+    { cat: 'Plants', q: 'What do we call a plant cell that is firm and full of water?', a: 'Turgid' },
+    { cat: 'Cells', q: 'What do we call the movement of particles against a concentration gradient using energy?', a: 'Active transport' },
+    { cat: 'Cells', q: 'What is the name of the process where a cell engulfs large particles?', a: 'Endocytosis' },
+    { cat: 'Cells', q: 'Which organelle contains digestive enzymes?', a: 'The lysosome' },
+    { cat: 'Cells', q: 'What is the name of the stage of mitosis where chromosomes line up at the equator?', a: 'Metaphase' },
+    { cat: 'Plants', q: 'What is the name of the layer of cells on the upper surface of a leaf?', a: 'The upper epidermis' },
+    { cat: 'Plants', q: 'What do we call the cells in a leaf that contain most chloroplasts?', a: 'Palisade cells' },
+    { cat: 'Plants', q: 'What is the name of the process where pollen is transferred by wind?', a: 'Wind pollination' },
+    { cat: 'Plants', q: 'What is the name of the process where a seed is dispersed by animals?', a: 'Animal dispersal' },
+    { cat: 'Ecology', q: 'What is the name of the greenhouse gas released by burning fossil fuels?', a: 'Carbon dioxide' },
+    { cat: 'Ecology', q: 'What is the name of the process where nitrogen is converted into nitrates by bacteria?', a: 'Nitrogen fixation' },
+    { cat: 'Ecology', q: 'What is the name of the process where a population grows too large for its habitat?', a: 'Overpopulation' },
+    { cat: 'Ecology', q: 'What is the name of the type of competition between members of the same species?', a: 'Intraspecific competition' },
+    { cat: 'Ecology', q: 'What is the name of the type of competition between different species?', a: 'Interspecific competition' },
+    { cat: 'Genetics', q: 'What is the name of the process where a species becomes better adapted to its environment over generations?', a: 'Natural selection' },
+    { cat: 'Genetics', q: 'What is the name of the scientist who proposed natural selection?', a: 'Charles Darwin' },
+    { cat: 'Classification', q: 'What is the name of the classification group below kingdom?', a: 'Phylum' },
+    { cat: 'Classification', q: 'What is the name of the classification group below class?', a: 'Order' },
+    { cat: 'Classification', q: 'What is the binomial naming system called?', a: 'Binomial nomenclature' },
+    { cat: 'Ecology', q: 'What do we call the organisms that break down dead material and return nutrients to the soil?', a: 'Decomposers' }
+  ],
+  5: [
+    { cat: 'Plants', q: 'What is the name of the process where a plant uses energy from light to split water?', a: 'Photolysis' },
+    { cat: 'Biology', q: 'What is the name of the process where glucose is broken down without oxygen in yeast?', a: 'Fermentation' },
+    { cat: 'Biology', q: 'What is the name of the molecule that acts as the energy currency of the cell?', a: 'ATP' },
+    { cat: 'Genetics', q: 'What is the name of the molecule that carries genetic information from the nucleus to the ribosome?', a: 'mRNA' },
+    { cat: 'Genetics', q: 'What is the name of the process where a gene is copied into mRNA?', a: 'Transcription' },
+    { cat: 'Genetics', q: 'What is the name of the process where mRNA is used to make a protein?', a: 'Translation' },
+    { cat: 'Biology', q: 'What is the name of the process where a protein is made from amino acids?', a: 'Protein synthesis' },
+    { cat: 'Cells', q: 'What is the name of the process where a cell becomes specialised for a particular function?', a: 'Differentiation' },
+    { cat: 'Plants', q: 'What is the name of the plant hormone that controls growth?', a: 'Auxin' },
+    { cat: 'Plants', q: 'What is the name of the process where a plant grows towards light?', a: 'Phototropism' },
+    { cat: 'Plants', q: 'What is the name of the process where a plant grows towards gravity?', a: 'Geotropism' },
+    { cat: 'Plants', q: 'What is the name of the process where roots grow towards water?', a: 'Hydrotropism' },
+    { cat: 'Plants', q: 'What is the name of the process where a plant responds to touch?', a: 'Thigmotropism' },
+    { cat: 'Ecology', q: 'What is the name of the process where a population changes over time?', a: 'Succession' },
+    { cat: 'Ecology', q: 'What is the name of the final stable stage of succession?', a: 'Climax community' },
+    { cat: 'Ecology', q: 'What is the name of the process where nutrients are recycled in an ecosystem?', a: 'Nutrient cycling' },
+    { cat: 'Genetics', q: 'What is the name of the process where humans select organisms for desired traits?', a: 'Selective breeding' },
+    { cat: 'Genetics', q: 'What is the name of the process where a gene is transferred from one organism to another?', a: 'Genetic engineering' },
+    { cat: 'Genetics', q: 'What is the name of the process used to separate DNA fragments by size?', a: 'Gel electrophoresis' },
+    { cat: 'Human Body', q: 'What is the name of the process where the body maintains a stable internal environment?', a: 'Homeostasis' },
+    { cat: 'Human Body', q: 'What is the name of the hormone that lowers blood glucose?', a: 'Insulin' },
+    { cat: 'Human Body', q: 'What is the name of the hormone that raises blood glucose?', a: 'Glucagon' },
+    { cat: 'Human Body', q: 'What is the name of the condition where the body cannot control blood glucose?', a: 'Diabetes' }
+  ]
+};
+
+/* ============================================================
+   DICTIONARY — English→Chinese for the biology question bank.
+   Keys with spaces are treated as idioms (one tap, one cost).
+   All keys must be lowercase.
+   ============================================================ */
+var EN_ZH = {
+  /* ---------- function words ---------- */
+  "a": "一个", "an": "一个", "the": "这个",
+  "is": "是", "are": "是", "was": "是", "were": "是",
+  "what": "什么", "which": "哪一个", "who": "谁", "how": "多少",
+  "many": "许多", "much": "许多", "where": "哪里", "when": "什么时候",
+  "why": "为什么", "there": "那里 / 有", "here": "这里",
+  "in": "在……里", "on": "在……上", "at": "在", "of": "的", "to": "到", "for": "为了",
+  "with": "和", "by": "由", "from": "从", "and": "和", "or": "或者", "as": "作为",
+  "between": "在……之间", "toward": "朝向", "through": "穿过", "around": "围绕",
+  "after": "在……之后", "before": "在……之前", "into": "进入", "over": "在……上方",
+  "this": "这个", "that": "那个", "it": "它", "its": "它的",
+  "his": "他的", "her": "她的", "my": "我的", "your": "你的",
+  "our": "我们的", "their": "他们的",
+  "they": "他们", "we": "我们", "you": "你", "he": "他", "she": "她", "i": "我",
+  "has": "有", "have": "有", "do": "做", "does": "助动词", "did": "助动词（过去）",
+  "not": "不", "no": "不", "cannot": "不能", "but": "但是", "very": "非常",
+  "only": "只", "most": "最", "more": "更多", "never": "从不", "always": "总是",
+  "one": "一", "two": "二", "three": "三", "four": "四", "five": "五",
+  "six": "六", "seven": "七", "eight": "八", "nine": "九", "ten": "十",
+  "first": "第一", "second": "第二", "last": "最后的",
+  "own": "自己的", "off": "离开", "like": "像 / 喜欢",
+  "make": "制作", "made": "制作了", "use": "使用", "uses": "使用", "using": "使用",
+  "call": "称为", "called": "被称为", "calls": "称为",
+  "need": "需要", "needs": "需要", "take": "拿 / 吸收", "takes": "吸收",
+  "come": "来", "comes": "来自", "begin": "开始", "begins": "开始",
+  "stand": "代表 / 站立", "mean": "意思是", "tell": "告诉", "write": "写",
+  "wrote": "写了", "eat": "吃", "eats": "吃", "drink": "喝", "run": "跑",
+  "break": "打破", "catch": "抓住", "teach": "教", "buy": "买", "go": "去",
+  "swim": "游泳", "fly": "飞", "lies": "位于", "live": "生活", "lives": "生活",
+  "moves": "移动", "pulls": "拉", "flows": "流动", "absorbs": "吸收",
+  "share": "共享", "measures": "测量", "directed": "导演了", "developed": "提出了",
+  "composed": "创作了", "painted": "画了", "known": "被称为", "famous": "著名的",
+  "shaped": "形状像", "frozen": "冰冻的",
+  "carry": "携带", "carries": "携带", "carried": "携带",
+  "speeds": "加速", "spread": "传播", "controls": "控制",
+  "produce": "产生", "produces": "产生", "produced": "产生",
+  "release": "释放", "releases": "释放",
+  "make": "制造", "makes": "制造",
+  "grow": "生长", "grows": "生长", "growing": "生长",
+  "use": "使用", "used": "使用",
+  "break": "分解", "breaks": "分解",
+  "pass": "通过", "passes": "通过",
+  "store": "储存", "stored": "储存",
+  "kill": "杀死", "kills": "杀死",
+  "defend": "防御", "defends": "防御",
+  "lowers": "降低", "raises": "提高",
+  "control": "控制", "controls": "控制",
+  "adapt": "适应", "adapted": "适应",
+  "select": "选择", "selected": "选择",
+  "transfer": "转移", "transferred": "转移",
+  "separate": "分离", "separated": "分离",
+  "maintain": "维持", "maintains": "维持",
+  "convert": "转化", "converted": "转化",
+  "return": "返回", "returns": "返回",
+  "recycle": "循环", "recycled": "循环",
+  "respond": "反应", "responds": "反应",
+  "change": "变化", "changes": "变化",
+  "divide": "分裂", "divides": "分裂",
+  "engulf": "吞噬", "engulfs": "吞噬",
+  "neutralise": "中和", "neutralises": "中和",
+  "lower": "降低", "raise": "提高",
+
+  /* ---------- Biology basics ---------- */
+  "biology": "生物学", "basic": "基本的", "unit": "单位", "living": "活的",
+  "things": "事物", "thing": "事物", "cell": "细胞", "cells": "细胞",
+  "animal": "动物", "animals": "动物", "plant": "植物", "plants": "植物",
+  "organism": "生物", "organisms": "生物", "species": "物种",
+  "population": "种群", "habitat": "栖息地", "environment": "环境",
+  "ecosystem": "生态系统", "community": "群落", "biodiversity": "生物多样性",
+  "producer": "生产者", "consumer": "消费者", "decomposer": "分解者",
+  "decomposers": "分解者", "food chain": "食物链", "food web": "食物网",
+  "herbivore": "食草动物", "carnivore": "食肉动物", "omnivore": "杂食动物",
+  "vertebrate": "脊椎动物", "vertebrates": "脊椎动物",
+  "invertebrate": "无脊椎动物", "classification": "分类",
+  "kingdom": "界", "phylum": "门", "class": "纲", "order": "目",
+  "family": "科", "genus": "属", "binomial nomenclature": "双名法",
+
+  /* ---------- Cells ---------- */
+  "nucleus": "细胞核", "cytoplasm": "细胞质", "cell membrane": "细胞膜",
+  "cell wall": "细胞壁", "vacuole": "液泡", "chloroplast": "叶绿体",
+  "chlorophyll": "叶绿素", "mitochondria": "线粒体", "mitochondrion": "线粒体",
+  "ribosome": "核糖体", "lysosome": "溶酶体", "organelle": "细胞器",
+  "eukaryotic": "真核的", "prokaryotic": "原核的",
+  "unicellular": "单细胞的", "multicellular": "多细胞的",
+  "diffusion": "扩散", "osmosis": "渗透", "active transport": "主动运输",
+  "endocytosis": "胞吞", "phagocytosis": "吞噬作用",
+  "mitosis": "有丝分裂", "meiosis": "减数分裂",
+  "differentiation": "分化", "specialised": "特化的",
+
+  /* ---------- Plants ---------- */
+  "photosynthesis": "光合作用", "respiration": "呼吸作用",
+  "aerobic respiration": "有氧呼吸", "anaerobic respiration": "无氧呼吸",
+  "fermentation": "发酵", "transpiration": "蒸腾作用",
+  "translocation": "运输作用", "xylem": "木质部", "phloem": "韧皮部",
+  "stomata": "气孔", "stoma": "气孔", "guard cells": "保卫细胞",
+  "palisade cells": "栅栏细胞", "upper epidermis": "上表皮",
+  "cuticle": "角质层", "root": "根", "roots": "根", "stem": "茎",
+  "leaf": "叶", "leaves": "叶", "flower": "花", "seed": "种子",
+  "seedling": "幼苗", "fruit": "果实", "germination": "萌发",
+  "pollination": "传粉", "wind pollination": "风媒传粉",
+  "animal dispersal": "动物传播", "fertilisation": "受精",
+  "photolysis": "光解", "phototropism": "向光性", "geotropism": "向地性",
+  "hydrotropism": "向水性", "thigmotropism": "向触性",
+  "auxin": "生长素", "turgid": "膨胀的", "plasmolysis": "质壁分离",
+  "water": "水", "carbon dioxide": "二氧化碳", "oxygen": "氧气",
+  "glucose": "葡萄糖", "light": "光", "energy": "能量",
+  "sunlight": "阳光", "air": "空气", "soil": "土壤",
+
+  /* ---------- Human body ---------- */
+  "heart": "心脏", "blood": "血液", "blood vessel": "血管",
+  "blood vessels": "血管", "artery": "动脉", "arteries": "动脉",
+  "vein": "静脉", "veins": "静脉", "capillary": "毛细血管",
+  "capillaries": "毛细血管", "plasma": "血浆",
+  "red blood cell": "红细胞", "red blood cells": "红细胞",
+  "white blood cell": "白细胞", "white blood cells": "白细胞",
+  "platelet": "血小板", "lungs": "肺", "lung": "肺",
+  "alveoli": "肺泡", "alveolus": "肺泡", "breathing": "呼吸",
+  "digestion": "消化", "ingestion": "摄食", "egestion": "排遗",
+  "absorption": "吸收", "excretion": "排泄",
+  "enzyme": "酶", "enzymes": "酶", "amylase": "淀粉酶",
+  "protease": "蛋白酶", "lipase": "脂肪酶", "catalase": "过氧化氢酶",
+  "stomach": "胃", "small intestine": "小肠", "large intestine": "大肠",
+  "oesophagus": "食道", "liver": "肝脏", "gall bladder": "胆囊",
+  "bile": "胆汁", "villi": "绒毛", "villus": "绒毛",
+  "kidney": "肾脏", "kidneys": "肾脏", "bladder": "膀胱",
+  "brain": "大脑", "nervous system": "神经系统",
+  "hormone": "激素", "insulin": "胰岛素", "glucagon": "胰高血糖素",
+  "diabetes": "糖尿病", "homeostasis": "稳态",
+  "immune system": "免疫系统", "antibody": "抗体", "antibodies": "抗体",
+  "pathogen": "病原体", "pathogens": "病原体", "vector": "媒介",
+  "antibiotic": "抗生素", "antibiotics": "抗生素",
+  "vaccination": "接种疫苗", "vaccine": "疫苗",
+  "infection": "感染", "disease": "疾病",
+  "lactic acid": "乳酸", "respiration": "呼吸作用",
+  "aerobic": "有氧的", "anaerobic": "无氧的",
+
+  /* ---------- Genetics ---------- */
+  "dna": "DNA（脱氧核糖核酸）", "gene": "基因", "genes": "基因",
+  "allele": "等位基因", "alleles": "等位基因",
+  "dominant": "显性的", "recessive": "隐性的",
+  "genotype": "基因型", "phenotype": "表现型",
+  "homozygous": "纯合的", "heterozygous": "杂合的",
+  "chromosome": "染色体", "chromosomes": "染色体",
+  "variation": "变异", "mutation": "突变",
+  "natural selection": "自然选择", "selective breeding": "选择育种",
+  "genetic engineering": "基因工程", "gel electrophoresis": "凝胶电泳",
+  "mrna": "信使RNA", "transcription": "转录", "translation": "翻译",
+  "protein synthesis": "蛋白质合成", "amino acid": "氨基酸",
+  "amino acids": "氨基酸", "protein": "蛋白质", "proteins": "蛋白质",
+  "zygote": "受精卵", "embryo": "胚胎", "gamete": "配子",
+  "gametes": "配子", "sperm": "精子", "egg": "卵子",
+  "charles darwin": "查尔斯·达尔文",
+
+  /* ---------- Microbes & ecology ---------- */
+  "bacteria": "细菌", "bacterium": "细菌", "virus": "病毒",
+  "fungi": "真菌", "fungus": "真菌", "protoctist": "原生生物",
+  "microbe": "微生物", "microbes": "微生物",
+  "nitrogen fixation": "固氮作用", "nitrogen cycle": "氮循环",
+  "carbon cycle": "碳循环", "fossil fuels": "化石燃料",
+  "greenhouse gas": "温室气体", "global warming": "全球变暖",
+  "succession": "演替", "climax community": "顶极群落",
+  "nutrient cycling": "养分循环", "overpopulation": "种群过剩",
+  "intraspecific competition": "种内竞争",
+  "interspecific competition": "种间竞争",
+
+  /* ---------- Scientific skills ---------- */
+  "process": "过程", "model": "模型", "lock and key model": "锁钥模型",
+  "denatured": "变性", "optimum": "最适的", "temperature": "温度",
+  "degrees celsius": "摄氏度", "concentration": "浓度",
+  "gradient": "梯度", "concentration gradient": "浓度梯度",
+  "membrane": "膜", "particle": "颗粒", "particles": "颗粒",
+  "cell division": "细胞分裂", "equator": "赤道",
+  "metaphase": "中期", "stage": "阶段", "layer": "层",
+  "surface": "表面", "pollen": "花粉", "wind": "风",
+  "dispersed": "传播", "release": "释放", "released": "释放",
+  "burning": "燃烧", "converted": "转化", "nitrates": "硝酸盐",
+  "stable": "稳定的", "internal": "内部的",
+
+  /* ---------- numbers / misc ---------- */
+  "37": "三十七", "32": "三十二", "206": "二百零六",
+  "100": "一百", "one": "一", "two": "二", "three": "三",
+  "four": "四", "five": "五", "six": "六", "seven": "七",
+  "eight": "八", "nine": "九", "ten": "十",
+  "atp": "三磷酸腺苷", "adp": "二磷酸腺苷", "co2": "二氧化碳",
+  "o2": "氧气", "ph": "酸碱度"
+};
+
+/* ============================================================
+   REWARD TYPES — weights sum to 100.
+   No negative cards: picking a card can never cost the team points.
+   ============================================================ */
+var REWARD_TYPES = [
+  { type: 'gain',   weight: 55, label: 'GAIN',   icon: '⭐', color: '#4caf50', min: 1, max: 20 },
+  { type: 'steal',  weight: 22, label: 'STEAL',  icon: '🎯', color: '#e91e63', min: 1, max: 10 },
+  { type: 'shield', weight: 12, label: 'SHIELD', icon: '🛡️', color: '#2196f3' },
+  { type: 'double', weight: 11, label: 'DOUBLE', icon: '✨', color: '#ff9800' }
+];
+
+var TEAM_COLORS = ['#ef5350', '#42a5f5', '#66bb6a', '#ab47bc'];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+var state = null;
+var selectedTeamCount = 4;
+var timerInterval = null;
+var timerRemaining = 0;
+var IDIOMS_CACHE = null;
+
+/* ============================================================
+   SETUP
+   ============================================================ */
+function init() {
+  document.querySelectorAll('#team-count-row button').forEach(function(btn) {
+    btn.onclick = function() {
+      selectedTeamCount = parseInt(btn.getAttribute('data-count'), 10);
+      document.querySelectorAll('#team-count-row button').forEach(function(b) {
+        b.classList.remove('active');
+      });
+      btn.classList.add('active');
+      buildTeamNameInputs();
+    };
+  });
+
+  buildTeamNameInputs();
+
+  document.getElementById('start-btn').onclick = startGame;
+  document.getElementById('correct-btn').onclick = markCorrect;
+  document.getElementById('wrong-btn').onclick = markWrong;
+  document.getElementById('skip-btn').onclick = skipQuestion;
+  document.getElementById('no-steal-btn').onclick = noSteal;
+  document.getElementById('show-answer-btn').onclick = toggleAnswer;
+  document.getElementById('restart-btn').onclick = function() {
+    if (confirm('Restart the game?')) location.reload();
+  };
+}
+
+function buildTeamNameInputs() {
+  var container = document.getElementById('team-name-inputs');
+  container.innerHTML = '';
+  for (var i = 0; i < selectedTeamCount; i++) {
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.value = 'Team ' + (i + 1);
+    input.maxLength = 20;
+    container.appendChild(input);
+  }
+}
+
+function startGame() {
+  var inputs = document.querySelectorAll('#team-name-inputs input');
+  var names = [];
+  for (var i = 0; i < inputs.length; i++) {
+    names.push(inputs[i].value.trim() || ('Team ' + (i + 1)));
+  }
+  var qpt = Math.max(1, parseInt(document.getElementById('qpt').value, 10) || 6);
+  var timerDuration = parseInt(document.getElementById('timer-duration').value, 10) || 0;
+  var freeTranslations = parseInt(document.getElementById('free-translations').value, 10);
+  if (isNaN(freeTranslations) || freeTranslations < 0) freeTranslations = 0;
+
+  var decks = {};
+  for (var d = 1; d <= 5; d++) {
+    decks[d] = shuffle(QUESTIONS_BY_DIFFICULTY[d].slice());
+  }
+
+  state = {
+    teams: names.map(function(n) {
+      return { name: n, score: 0, shield: 0, doubleNext: false, difficulty: 2, streak: 0 };
+    }),
+    currentTeamIndex: 0,
+    turn: 1,
+    totalTurns: names.length * qpt,
+    timerEnabled: timerDuration > 0,
+    timerDuration: timerDuration,
+    freeTranslationsPerQuestion: freeTranslations,
+    freeTranslationsRemaining: freeTranslations,
+    phase: 'question',
+    currentQuestion: null,
+    decks: decks
+  };
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'flex';
+
+  startTurn();
+}
+
+/* ============================================================
+   GAME FLOW
+   ============================================================ */
+function shuffle(arr) {
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+function drawQuestion() {
+  var diff = state.teams[state.currentTeamIndex].difficulty;
+  var order = [1, 2, 3, 4, 5].sort(function(a, b) {
+    return Math.abs(a - diff) - Math.abs(b - diff);
+  });
+
+  for (var i = 0; i < order.length; i++) {
+    var d = order[i];
+    if (state.decks[d] && state.decks[d].length > 0) {
+      return state.decks[d].pop();
+    }
+  }
+  for (var d2 = 1; d2 <= 5; d2++) {
+    state.decks[d2] = shuffle(QUESTIONS_BY_DIFFICULTY[d2].slice());
+  }
+  return state.decks[diff].pop();
+}
+
+function startTurn() {
+  state.phase = 'question';
+  document.getElementById('question-controls').style.display = 'flex';
+  document.getElementById('steal-controls').style.display = 'none';
+  renderScoreboard();
+
+  var q = drawQuestion();
+  state.currentQuestion = q;
+  renderQuestion(q);
+  updateDifficultyDisplay();
+  startTimer();
+}
+
+function renderQuestion(q) {
+  var team = state.teams[state.currentTeamIndex];
+  document.getElementById('category').textContent = q.cat;
+  document.getElementById('turn-info').textContent =
+    'Q ' + state.turn + '/' + state.totalTurns + ' · ' + team.name + "'s turn";
+
+  // Reset translation budget for this question
+  state.freeTranslationsRemaining = state.freeTranslationsPerQuestion;
+  renderInteractiveText(document.getElementById('q-text'), q.q);
+  updateTranslationIndicator();
+
+  var ansEl = document.getElementById('answer-display');
+  ansEl.textContent = '';
+  ansEl.style.display = 'none';
+  var btn = document.getElementById('show-answer-btn');
+  btn.textContent = '👁 Show Answer';
+  btn.dataset.revealed = 'false';
+}
+
+function toggleAnswer() {
+  var ansEl = document.getElementById('answer-display');
+  var btn = document.getElementById('show-answer-btn');
+  if (btn.dataset.revealed === 'true') {
+    ansEl.style.display = 'none';
+    btn.dataset.revealed = 'false';
+    btn.textContent = '👁 Show Answer';
+  } else {
+    ansEl.textContent = 'Answer: ' + state.currentQuestion.a;
+    ansEl.style.display = 'block';
+    btn.dataset.revealed = 'true';
+    btn.textContent = '🙈 Hide Answer';
+  }
+}
+
+function renderScoreboard() {
+  var sb = document.getElementById('scoreboard');
+  var restart = document.getElementById('restart-btn');
+  sb.innerHTML = '';
+  sb.appendChild(restart);
+
+  state.teams.forEach(function(team, i) {
+    var el = document.createElement('div');
+    el.className = 'team-card' + (i === state.currentTeamIndex && state.phase !== 'end' ? ' active' : '');
+    el.style.borderColor = TEAM_COLORS[i];
+
+    var badges = '';
+    if (team.shield > 0) badges += '<span class="badge">🛡️ ' + team.shield + '</span>';
+    if (team.doubleNext) badges += '<span class="badge">✨ ×2</span>';
+
+    el.innerHTML =
+      '<div class="team-name" style="color:' + TEAM_COLORS[i] + '">' + escapeHtml(team.name) + '</div>' +
+      '<div class="team-score">' + team.score + '</div>' +
+      '<div class="team-badges">' + badges + '</div>';
+    sb.appendChild(el);
+  });
+}
+
+function updateDifficultyDisplay() {
+  var el = document.getElementById('difficulty-badge');
+  if (!el || !state) return;
+  var diff = state.teams[state.currentTeamIndex].difficulty;
+  var stars = '';
+  for (var i = 0; i < diff; i++) stars += '★';
+  for (var j = diff; j < 5; j++) stars += '☆';
+  el.textContent = stars;
+}
+
+function flashDifficulty() {
+  updateDifficultyDisplay();
+  var el = document.getElementById('difficulty-badge');
+  if (!el) return;
+  el.classList.add('pulse');
+  setTimeout(function() { el.classList.remove('pulse'); }, 1200);
+}
+
+function markCorrect() {
+  if (state.phase !== 'question') return;
+  stopTimer();
+  adjustDifficulty(true);
+
+  var team = state.teams[state.currentTeamIndex];
+  var cards = drawThreeCards();
+  state.phase = 'reward';
+  renderScoreboard();
+  showRewardModal(team, cards, false);
+}
+
+function markWrong() {
+  if (state.phase !== 'question') return;
+  stopTimer();
+  adjustDifficulty(false);
+
+  state.phase = 'steal';
+  document.getElementById('question-controls').style.display = 'none';
+  document.getElementById('steal-controls').style.display = 'flex';
+
+  var btns = document.getElementById('steal-buttons');
+  btns.innerHTML = '';
+  state.teams.forEach(function(team, i) {
+    if (i === state.currentTeamIndex) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'steal-team-btn';
+    btn.style.background = TEAM_COLORS[i];
+    btn.textContent = team.name + ' steals!';
+    btn.onclick = function() { doSteal(i); };
+    btns.appendChild(btn);
+  });
+}
+
+function doSteal(teamIndex) {
+  var team = state.teams[teamIndex];
+  var cards = drawThreeCards();
+  state.phase = 'reward';
+  renderScoreboard();
+  document.getElementById('steal-controls').style.display = 'none';
+  showRewardModal(team, cards, true);
+}
+
+function noSteal() {
+  document.getElementById('steal-controls').style.display = 'none';
+  advanceTurn();
+}
+
+function skipQuestion() {
+  if (state.phase !== 'question') return;
+  stopTimer();
+  var q = drawQuestion();
+  state.currentQuestion = q;
+  renderQuestion(q);
+  startTimer();
+}
+
+function adjustDifficulty(wasCorrect) {
+  var team = state.teams[state.currentTeamIndex];
+  team.streak += wasCorrect ? 1 : -1;
+  if (team.streak >= 3 && team.difficulty < 5) {
+    team.difficulty++;
+    team.streak = 0;
+    flashDifficulty();
+  } else if (team.streak <= -3 && team.difficulty > 1) {
+    team.difficulty--;
+    team.streak = 0;
+    flashDifficulty();
+  }
+}
+
+function advanceTurn() {
+  state.turn++;
+  if (state.turn > state.totalTurns) {
+    endGame();
+    return;
+  }
+  state.currentTeamIndex = (state.currentTeamIndex + 1) % state.teams.length;
+  startTurn();
+}
+
+/* ============================================================
+   TRANSLATION FEATURE
+   ============================================================ */
+function cleanWord(w) {
+  return w.toLowerCase()
+    .replace(/[^a-z0-9\-']/g, '')
+    .replace(/^'+|'+$/g, '');
+}
+
+function getIdioms() {
+  if (IDIOMS_CACHE) return IDIOMS_CACHE;
+  IDIOMS_CACHE = Object.keys(EN_ZH)
+    .filter(function(k) { return k.indexOf(' ') !== -1; })
+    .map(function(k) { return { phrase: k, words: k.split(/\s+/) }; })
+    .sort(function(a, b) { return b.words.length - a.words.length; });
+  return IDIOMS_CACHE;
+}
+
+function makeInteractive(text) {
+  var tokens = text.split(' ');
+  var idioms = getIdioms();
+  var units = [];
+  var i = 0;
+  while (i < tokens.length) {
+    var matched = false;
+    for (var d = 0; d < idioms.length; d++) {
+      var idiom = idioms[d];
+      if (i + idiom.words.length > tokens.length) continue;
+      var ok = true;
+      for (var k = 0; k < idiom.words.length; k++) {
+        if (cleanWord(tokens[i + k]) !== idiom.words[k]) { ok = false; break; }
+      }
+      if (ok) {
+        units.push({
+          text: tokens.slice(i, i + idiom.words.length).join(' '),
+          key: idiom.phrase,
+          isIdiom: true
+        });
+        i += idiom.words.length;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      units.push({
+        text: tokens[i],
+        key: cleanWord(tokens[i]),
+        isIdiom: false
+      });
+      i++;
+    }
+  }
+  return units;
+}
+
+function renderInteractiveText(container, text) {
+  container.innerHTML = '';
+  var units = makeInteractive(text);
+  units.forEach(function(unit, idx) {
+    if (idx > 0) container.appendChild(document.createTextNode(' '));
+    var span = document.createElement('span');
+    span.className = 'word' + (unit.isIdiom ? ' idiom' : '');
+    span.textContent = unit.text;
+    span.dataset.key = unit.key;
+    span.dataset.translated = 'false';
+    span.addEventListener('click', function() { handleWordTap(span); });
+    container.appendChild(span);
+  });
+}
+
+function handleWordTap(span) {
+  if (!state || state.phase !== 'question') return;
+
+  // Toggle back to English if already translated
+  if (span.dataset.translated === 'true') {
+    span.textContent = span.dataset.original;
+    span.dataset.translated = 'false';
+    span.classList.remove('translated', 'free-tap', 'cost-tap');
+    return;
+  }
+
+  var key = span.dataset.key;
+  var translation = EN_ZH[key];
+  if (!translation) {
+    span.classList.add('no-translation');
+    setTimeout(function() { span.classList.remove('no-translation'); }, 500);
+    return;
+  }
+
+  // Determine cost
+  var costClass = '';
+  if (state.timerEnabled) {
+    if (state.freeTranslationsRemaining > 0) {
+      state.freeTranslationsRemaining--;
+      costClass = 'free-tap';
+    } else {
+      if (timerRemaining < 10) {
+        var el = document.getElementById('translation-indicator');
+        el.classList.add('cost-warning');
+        el.textContent = '⚠ Not enough time to translate!';
+        setTimeout(function() { updateTranslationIndicator(); }, 1500);
+        return;
+      }
+      timerRemaining -= 10;
+      if (timerRemaining < 0) timerRemaining = 0;
+      updateTimer();
+      costClass = 'cost-tap';
+    }
+  }
+
+  span.dataset.original = span.textContent;
+  span.textContent = translation;
+  span.dataset.translated = 'true';
+  span.classList.add('translated');
+  if (costClass) span.classList.add(costClass);
+  span.classList.add('tapped');
+  setTimeout(function() { span.classList.remove('tapped'); }, 300);
+  updateTranslationIndicator();
+}
+
+function updateTranslationIndicator() {
+  var el = document.getElementById('translation-indicator');
+  if (!state) return;
+  if (!state.timerEnabled) {
+    if (state.freeTranslationsPerQuestion > 0) {
+      el.innerHTML = '🈶 <span class="free-count">' + state.freeTranslationsRemaining +
+        '</span> free translation' + (state.freeTranslationsRemaining !== 1 ? 's' : '') +
+        ' (timer off — always free)';
+    } else {
+      el.innerHTML = '🈶 Tap any word to translate (timer off — free)';
+    }
+    return;
+  }
+  if (state.freeTranslationsRemaining > 0) {
+    el.innerHTML = '🈶 <span class="free-count">' + state.freeTranslationsRemaining +
+      '</span> free translation' + (state.freeTranslationsRemaining !== 1 ? 's' : '') + ' left';
+  } else {
+    el.innerHTML = '🈶 <span class="paid-count">0 free</span> · each tap = <span class="cost-warning">−10s</span>';
+  }
+}
+
+/* ============================================================
+   REWARD DECK — all outcomes are ≥ 0 for the picking team
+   ============================================================ */
+function drawCard() {
+  var total = REWARD_TYPES.reduce(function(s, r) { return s + r.weight; }, 0);
+  var roll = Math.random() * total;
+  var chosen = REWARD_TYPES[0];
+  for (var i = 0; i < REWARD_TYPES.length; i++) {
+    if (roll < REWARD_TYPES[i].weight) { chosen = REWARD_TYPES[i]; break; }
+    roll -= REWARD_TYPES[i].weight;
+  }
+  var card = { type: chosen.type, label: chosen.label, icon: chosen.icon, color: chosen.color };
+  if (chosen.min !== undefined) {
+    card.magnitude = Math.floor(Math.random() * (chosen.max - chosen.min + 1)) + chosen.min;
+  }
+  return card;
+}
+
+function drawThreeCards() {
+  return [drawCard(), drawCard(), drawCard()];
+}
+
+/* The steal always targets the highest-scoring other team. */
+function findStealTarget(team) {
+  var others = state.teams.filter(function(t) { return t !== team; });
+  if (others.length === 0) return null;
+  others.sort(function(a, b) { return b.score - a.score; });
+  return others[0];
+}
+
+/* useShield: true  → the target spends a shield to block
+               false → the target keeps the shield (steal goes through) */
+function applyCard(team, card, useShield) {
+  var isGainLike = (card.type === 'gain' || card.type === 'steal');
+  var doubled = isGainLike && team.doubleNext;
+  var msg = '';
+
+  if (card.type === 'gain') {
+    var pts = card.magnitude * (doubled ? 2 : 1);
+    team.score += pts;
+    if (doubled) team.doubleNext = false;
+    msg = team.name + ' gains ' + pts + ' point' + (pts !== 1 ? 's' : '') + '!' + (doubled ? ' ✨ Doubled!' : '');
+
+  } else if (card.type === 'steal') {
+    var target = findStealTarget(team);
+    if (!target) {
+      msg = 'No other teams to steal from.';
+    } else if (target.score <= 0) {
+      msg = target.name + ' has no points to steal.';
+    } else if (useShield && target.shield > 0) {
+      target.shield--;
+      msg = '🛡️ ' + target.name + ' spent a Shield to block the steal!';
+    } else {
+      var amt = Math.min(card.magnitude * (doubled ? 2 : 1), target.score);
+      target.score -= amt;
+      team.score += amt;
+      if (doubled) team.doubleNext = false;
+      msg = team.name + ' steals ' + amt + ' point' + (amt !== 1 ? 's' : '') + ' from ' + target.name + '!' + (doubled ? ' ✨ Doubled!' : '');
+    }
+
+  } else if (card.type === 'shield') {
+    team.shield += 1;
+    msg = team.name + ' gains a Shield! They choose when to spend it.';
+
+  } else if (card.type === 'double') {
+    team.doubleNext = true;
+    msg = team.name + "'s next point reward will be DOUBLED!";
+  }
+
+  return msg;
+}
+
+function cardValueLabel(card) {
+  if (card.type === 'shield') return 'SHIELD';
+  if (card.type === 'double') return '×2';
+  return '+' + card.magnitude;
+}
+
+/* ============================================================
+   REWARD MODAL — 3-card picker (+ optional shield decision)
+   ============================================================ */
+function showRewardModal(team, cards, isSteal) {
+  var overlay = document.getElementById('modal-overlay');
+  var content = document.getElementById('modal-content');
+
+  var cardHTML = '';
+  for (var i = 0; i < cards.length; i++) {
+    cardHTML += '<div class="reward-card-pick" data-index="' + i + '"><div class="card-back">?</div></div>';
+  }
+
+  content.innerHTML =
+    '<div class="reward-title">' + (isSteal ? 'STOLEN REWARD!' : 'PICK A CARD!') + '</div>' +
+    '<div class="reward-subtitle">' + escapeHtml(team.name) + ' — choose wisely</div>' +
+    '<div class="reward-cards" id="reward-cards">' + cardHTML + '</div>' +
+    '<div class="reward-message" id="reward-message">Tap a card to reveal it.</div>' +
+    '<div class="shield-prompt" id="shield-prompt" style="display:none">' +
+      '<div class="shield-prompt-text" id="shield-prompt-text"></div>' +
+      '<div class="shield-prompt-buttons">' +
+        '<button class="shield-use-btn" id="shield-use-btn" type="button">🛡️ Use Shield</button>' +
+        '<button class="shield-skip-btn" id="shield-skip-btn" type="button">Keep it</button>' +
+      '</div>' +
+    '</div>' +
+    '<button class="big-btn" id="reward-continue" type="button" style="display:none">Continue</button>';
+
+  overlay.style.display = 'flex';
+
+  var cardEls = content.querySelectorAll('.reward-card-pick');
+  var msgEl = content.querySelector('#reward-message');
+  var continueBtn = content.querySelector('#reward-continue');
+  var shieldPrompt = content.querySelector('#shield-prompt');
+  var shieldText = content.querySelector('#shield-prompt-text');
+  var shieldUseBtn = content.querySelector('#shield-use-btn');
+  var shieldSkipBtn = content.querySelector('#shield-skip-btn');
+  var picked = false;
+
+  cardEls.forEach(function(el, idx) {
+    el.onclick = function() {
+      if (picked) return;
+      picked = true;
+
+      var card = cards[idx];
+
+      // --- reveal the chosen card ---
+      el.classList.add('revealed');
+      el.style.background = card.color;
+      el.style.borderColor = 'white';
+      el.innerHTML =
+        '<div class="reward-icon-big">' + card.icon + '</div>' +
+        '<div class="reward-value">' + cardValueLabel(card) + '</div>' +
+        '<div class="reward-name">' + card.label + '</div>';
+
+      cardEls.forEach(function(other, j) {
+        if (j !== idx) other.classList.add('faded');
+      });
+
+      // --- does the steal target get a shield choice? ---
+      var shieldTarget = null;
+      if (card.type === 'steal') {
+        var target = findStealTarget(team);
+        if (target && target.shield > 0 && target.score > 0) shieldTarget = target;
+      }
+
+      if (shieldTarget) {
+        msgEl.innerHTML = '🎯 ' + escapeHtml(team.name) + ' is trying to steal from <strong>' +
+          escapeHtml(shieldTarget.name) + '</strong>!';
+        shieldText.innerHTML =
+          '🛡️ <strong>' + escapeHtml(shieldTarget.name) + '</strong>, do you want to use a Shield to block this steal?<br>' +
+          '<span class="shield-hint">You have ' + shieldTarget.shield + ' shield' +
+          (shieldTarget.shield !== 1 ? 's' : '') + ' left.</span>';
+        shieldPrompt.style.display = 'block';
+
+        shieldUseBtn.onclick = function() {
+          shieldPrompt.style.display = 'none';
+          complete(true);
+        };
+        shieldSkipBtn.onclick = function() {
+          shieldPrompt.style.display = 'none';
+          complete(false);
+        };
+      } else {
+        complete(false);
+      }
+
+      function complete(useShield) {
+        var msg = applyCard(team, card, useShield);
+        msgEl.textContent = msg;
+        renderScoreboard();
+        continueBtn.style.display = 'block';
+        continueBtn.onclick = function() {
+          overlay.style.display = 'none';
+          advanceTurn();
+        };
+      }
+    };
+  });
+}
+
+/* ============================================================
+   END GAME
+   ============================================================ */
+function endGame() {
+  state.phase = 'end';
+  renderScoreboard();
+  stopTimer();
+
+  var sorted = state.teams.slice().sort(function(a, b) { return b.score - a.score; });
+  var overlay = document.getElementById('modal-overlay');
+  var content = document.getElementById('modal-content');
+
+  var rows = '';
+  for (var i = 0; i < sorted.length; i++) {
+    var t = sorted[i];
+    rows +=
+      '<div class="final-row' + (i === 0 ? ' winner' : '') + '">' +
+        '<span class="final-rank">' + (i === 0 ? '🏆' : '#' + (i + 1)) + '</span>' +
+        '<span class="final-name">' + escapeHtml(t.name) + '</span>' +
+        '<span class="final-score">' + t.score + '</span>' +
+      '</div>';
+  }
+
+  content.innerHTML =
+    '<div class="reward-title">GAME OVER!</div>' +
+    '<div class="final-scores">' + rows + '</div>' +
+    '<button class="big-btn" type="button" onclick="location.reload()">Play Again</button>';
+  overlay.style.display = 'flex';
+}
+
+/* ============================================================
+   TIMER
+   ============================================================ */
+function startTimer() {
+  stopTimer();
+  var container = document.querySelector('.timer-container');
+  if (!state.timerEnabled) {
+    container.style.display = 'none';
+    return;
+  }
+  container.style.display = 'flex';
+  timerRemaining = state.timerDuration;
+  updateTimer();
+
+  timerInterval = setInterval(function() {
+    timerRemaining -= 0.1;
+    if (timerRemaining <= 0) {
+      timerRemaining = 0;
+      stopTimer();
+    }
+    updateTimer();
+  }, 100);
+}
+
+function updateTimer() {
+  var bar = document.getElementById('timer-bar');
+  var label = document.getElementById('timer-label');
+  var pct = state.timerDuration > 0 ? (timerRemaining / state.timerDuration) * 100 : 0;
+
+  bar.style.width = pct + '%';
+  bar.className = 'timer-bar';
+
+  if (timerRemaining === 0) {
+    bar.classList.add('danger');
+    label.textContent = "TIME'S UP";
+    label.classList.add('time-up');
+  } else {
+    if (pct < 30) bar.classList.add('danger');
+    else if (pct < 60) bar.classList.add('warning');
+    label.textContent = Math.ceil(timerRemaining) + 's';
+    label.classList.remove('time-up');
+  }
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
